@@ -1,6 +1,7 @@
 import Car from "../models/Car.js";
 
 export const getCars = async (req, res) => {
+    
   try {
     const cars = await Car.find();
 

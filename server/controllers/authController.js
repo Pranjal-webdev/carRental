@@ -16,7 +16,11 @@ export const registerUser = async (req, res) => {
             password
         } = req.body;
 
-        const existingUser = await User.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingUser = await User.findOne({ 
+            email: normalizedEmail 
+        });
 
         if (existingUser) {
 
@@ -32,7 +36,7 @@ export const registerUser = async (req, res) => {
 
             firstName,
             lastName,
-            email,
+            email: normalizedEmail,
             phone,
             state,
             city,
@@ -67,7 +71,11 @@ export const loginUser = async (req, res) => {
 
         const { email, password } = req.body;
 
-        const user = await User.findOne({ email });
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const user = await User.findOne({ 
+            email: normalizedEmail 
+        });
 
         if (!user) {
 

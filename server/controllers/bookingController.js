@@ -120,7 +120,7 @@ export const getAllBookings = async (req,res)=>{
 export const updateBookingStatus = async(req,res)=>{
 
     try{
-        console.log(req.body);
+        
         const booking = await Booking.findById(req.params.id);
 
         if (!booking){
@@ -132,7 +132,50 @@ export const updateBookingStatus = async(req,res)=>{
             });
         }
 
-        booking.status = req.body.status;
+        const newStatus = req.body.status;
+
+        const allowedStatuses = [
+            "Pending",
+            "Approved",
+            "Rejected",
+            "Completed"
+        ];
+
+        if (!allowedStatuses.includes(newStatus)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid booking status"
+            });
+        }
+
+        if (newStatus === "Approved") {
+
+            const carIds = booking.cars.map(item => item.carId);
+
+            const existingBooking = await Booking.findOne({
+                _id: { $ne: booking._id },
+                status: "Approved",
+
+                pickupDate: { $lt: booking.returnDate },
+                returnDate: { $gt: booking.pickupDate },
+
+                cars: {
+                    $elemMatch: {
+                        carId: { $in: carIds }
+                    }
+                }
+            });
+
+            if (existingBooking) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Car is unavailable for selected dates."
+                });
+            }
+        }
+
+
+        booking.status = newStatus;
 
         await booking.save();
 
@@ -148,7 +191,6 @@ export const updateBookingStatus = async(req,res)=>{
     res.status(500).json({
 
         success: false,
-
         message: error.message
 
     });
@@ -244,7 +286,7 @@ export const cancelBooking = async (req, res) => {
 
         }
 
-        if (booking.status !== "pending") {
+        if (booking.status !== "Pending") {
 
             return res.status(400).json({
                 success: false,

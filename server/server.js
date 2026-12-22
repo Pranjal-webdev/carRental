@@ -26,7 +26,7 @@ const app = express();
 connectDB();
 
 app.use(cors({
-    origin: ["http://localhost:5175","https://car-rental-dun-chi.vercel.app"],
+    origin: ["http://localhost:5174","http://localhost:5175","https://car-rental-dun-chi.vercel.app"],
     methods: ["GET", "POST", "PUT", "DELETE","PATCH"],
     credentials: true
 }));

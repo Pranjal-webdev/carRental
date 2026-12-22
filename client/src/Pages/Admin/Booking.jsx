@@ -5,7 +5,8 @@ const Booking = () => {
 
     const [bookings, setBookings] = useState([]);
     const [selectedBooking, setSelectedBooking] = useState(null);
-    const [loading,setLoading]=useState(true);
+    const [availabilityError, setAvailabilityError] = useState("");
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
 
@@ -33,7 +34,7 @@ const Booking = () => {
 
         }
 
-        finally{
+        finally {
 
             setLoading(false);
 
@@ -43,7 +44,7 @@ const Booking = () => {
 
     const updateStatus = async (id, status) => {
 
-        console.log("Button Clicked:", id, status);
+        setAvailabilityError("");
 
         try {
             await api.patch(`/api/booking/${id}`, {
@@ -54,8 +55,12 @@ const Booking = () => {
         }
 
         catch (error) {
-            console.log(error.response?.data);
-            console.log(error);
+
+            const message = error.response?.data?.message;
+
+            setAvailabilityError(
+                message || "Something went wrong!"
+            );
         }
     };
 
@@ -79,19 +84,19 @@ const Booking = () => {
     };
 
 
-    if(loading){
+    if (loading) {
 
-    return(
+        return (
 
-        <div className="min-h-screen flex justify-center items-center">
+            <div className="min-h-screen flex justify-center items-center">
 
-            <div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
+                <div className="w-12 h-12 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
 
-        </div>
+            </div>
 
-    );
+        );
 
-}
+    }
 
 
     return (
@@ -99,6 +104,16 @@ const Booking = () => {
         <div className="p-8">
 
             <h1 className="text-4xl font-bold mb-8"> All Bookings </h1>
+
+            {availabilityError && (
+
+                <div className="mb-5 bg-red-100 text-red-700 border border-red-300 p-3 rounded-lg">
+
+                    {availabilityError}
+
+                </div>
+
+            )}
 
             <div className="overflow-x-scroll rounded-xl shadow-lg">
 
