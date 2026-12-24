@@ -36,6 +36,44 @@ export const placeOrder = async (req, res) => {
 
         }
 
+
+        const pickup = new Date(pickupDate);
+        const returning = new Date(returnDate);
+
+        if (
+            !pickupDate ||
+            !returnDate ||
+            Number.isNaN(pickup.getTime()) ||
+            Number.isNaN(returning.getTime()) ||
+            returning <= pickup
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Please select valid pickup and return dates."
+            });
+        }
+
+        const carIds = cart.map(item => item.carId);
+
+        const conflictingBooking = await Booking.findOne({
+            status: "Approved",
+            pickupDate: { $lt: returning },
+            returnDate: { $gt: pickup },
+            cars: {
+                $elemMatch: {
+                    carId: { $in: carIds }
+                }
+            }
+        });
+
+        if (conflictingBooking) {
+            return res.status(409).json({
+                success: false,
+                message: "One or more cars are unavailable for selected dates."
+            });
+        }
+
+
         const booking = new Booking({
 
             user: req.user.id,
@@ -89,25 +127,27 @@ export const placeOrder = async (req, res) => {
 
 };
 
-export const getAllBookings = async (req,res)=>{
 
-    try{
+
+export const getAllBookings = async (req, res) => {
+
+    try {
 
         const bookings = await Booking.find()
 
-        .populate("cars.carId")
+            .populate("cars.carId")
 
-        .sort({
-            createdAt:-1
-        });
+            .sort({
+                createdAt: -1
+            });
 
         res.status(200).json({
-            success:true,
+            success: true,
             bookings
         });
     }
 
-    catch (error){
+    catch (error) {
         console.log(error);
 
         res.status(500).json({
@@ -117,17 +157,17 @@ export const getAllBookings = async (req,res)=>{
     }
 }
 
-export const updateBookingStatus = async(req,res)=>{
+export const updateBookingStatus = async (req, res) => {
 
-    try{
-        
+    try {
+
         const booking = await Booking.findById(req.params.id);
 
-        if (!booking){
+        if (!booking) {
 
             return res.status(404).json({
 
-                success : false,
+                success: false,
                 message: "Booking Not Found"
             });
         }
@@ -179,7 +219,7 @@ export const updateBookingStatus = async(req,res)=>{
 
         await booking.save();
 
-        res .status(200).json({
+        res.status(200).json({
             success: true,
             message: "Booking status Updated",
             booking
@@ -188,25 +228,25 @@ export const updateBookingStatus = async(req,res)=>{
 
     catch (error) {
 
-    res.status(500).json({
+        res.status(500).json({
 
-        success: false,
-        message: error.message
+            success: false,
+            message: error.message
 
-    });
+        });
 
-}
+    }
 
 };
 
 
-export const deleteBooking = async (req,res)=>{
+export const deleteBooking = async (req, res) => {
 
     try {
 
         const booking = await Booking.findById(req.params.id);
 
-        if (!booking){
+        if (!booking) {
 
             return res.status(404).json({
                 success: false,
@@ -215,14 +255,14 @@ export const deleteBooking = async (req,res)=>{
         }
 
         await booking.deleteOne();
-        
+
         res.status(200).json({
             success: true,
             message: "Booking Deleted Successfully"
         })
     }
 
-    catch (error){
+    catch (error) {
 
         res.status(500).json({
             success: false,
@@ -238,8 +278,8 @@ export const getMyBookings = async (req, res) => {
         const bookings = await Booking.find({
             user: req.user.id
         })
-        .populate("cars.carId")
-        .sort({ createdAt: -1 });
+            .populate("cars.carId")
+            .sort({ createdAt: -1 });
 
         res.status(200).json({
             success: true,
@@ -269,7 +309,7 @@ export const cancelBooking = async (req, res) => {
             });
 
         }
-        if (!booking){
+        if (!booking) {
 
             return res.status(400).json({
                 success: false,

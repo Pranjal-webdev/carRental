@@ -10,6 +10,8 @@ const Carcard = () => {
     const [loading, setLoading] = useState(true);
     const [search, setSearch] = useState("");
     const [searchValue, setSearchValue] = useState("");
+    const [pickupDate, setPickupDate] = useState("");
+    const [returnDate, setReturnDate] = useState("");
 
 
     const filteredCars = cars.filter((car) =>
@@ -18,8 +20,12 @@ const Carcard = () => {
         car.fuel.toLowerCase().includes(searchValue.toLowerCase()) ||
         car.transmission.toLowerCase().includes(searchValue.toLowerCase())
     );
-    const displayCars = searchValue === "" ? cars.slice(0, 16) : filteredCars;
 
+    const displayCars = searchValue.trim() !== ""
+        ? filteredCars
+        : pickupDate && returnDate
+            ? cars.filter(car => car.isAvailable === true)
+            : cars.slice(0, 16);
 
     useEffect(() => {
 
@@ -29,28 +35,40 @@ const Carcard = () => {
 
                 setLoading(true);
 
-                const res = await api.get("/api/cars");
+                let res;
 
-                console.log(res.data);
+                if (pickupDate && returnDate) {
+                    if (returnDate <= pickupDate) {
+                        setCars([]);
+                        return;
+                    }
 
-                setCars(res.data);
+                    res = await api.get("/api/cars/available", {
+                        params: {
+                            pickupDate,
+                            returnDate
+                        }
+                    });
+
+                    console.log("Available Cars Response:", res.data);
+
+                    setCars(res.data.cars);
+                } else {
+                    res = await api.get("/api/cars");
+                    setCars(res.data);
+                }
 
             } catch (error) {
-
                 console.log(error);
-
-            }
-
-            finally {
-
+                setCars([]);
+            } finally {
                 setLoading(false);
-
             }
         };
 
         fetchCars();
 
-    }, []);
+    }, [pickupDate, returnDate]);
 
 
     const handleSearch = () => {
@@ -86,6 +104,22 @@ const Carcard = () => {
                     className="w-full sm:w-[650px] lg:w-[750px] h-11 border-2 border-orange-500 rounded-full px-5 outline-none shadow-lg" />
 
                 <button onClick={handleSearch} className="bg-orange-600 hover:bg-orange-700 text-white w-28 h-11 rounded-full transition duration-300">Search</button>
+
+                <input
+                    type="date"
+                    value={pickupDate}
+                    min={new Date().toLocaleDateString("en-CA")}
+                    onChange={(e) => setPickupDate(e.target.value)}
+                    className="h-11 border-2 border-orange-500 rounded-lg px-3"
+                />
+
+                <input
+                    type="date"
+                    value={returnDate}
+                    min={pickupDate || new Date().toLocaleDateString("en-CA")}
+                    onChange={(e) => setReturnDate(e.target.value)}
+                    className="h-11 border-2 border-orange-500 rounded-lg px-3"
+                />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 px-4 pb-8 justify-items-center">
@@ -126,26 +160,53 @@ const Carcard = () => {
                         </>
 
                         :
-                        displayCars.map((car) => {
+                        displayCars.length === 0 ?
 
-                            return (
+                            <p className="col-span-full text-center text-xl font-semibold text-red-500">
+                                {pickupDate && returnDate
+                                    ? "No cars available for selected dates."
+                                    : "No cars found."}
+                            </p>
 
-                                <div className="w-full max-w-[360px] border-black border-2 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition duration-300 text-center" key={car._id}>
+                            :
+                            displayCars.map((car) => {
 
-                                    <div><img src={car.image} alt={car.name} className="w-full h-44 object-cover border-black border-1" /></div>
+                                return (
 
-                                    <p className="font-bold text-xl">{car.name}</p>
-                                    <p className="text-gray-600 text-sm mt-2 line-clamp-3 h-12">{car.description}</p>
-                                    <p className="text-orange-600 font-bold mt-3">₹ {car.price}/day</p>
+                                    <div className="w-full max-w-[360px] border-black border-2 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition duration-300 text-center" key={car._id}>
 
-                                    <button className="border border-black text-white bg-orange-600 hover:bg-orange-700 rounded-lg px-5 py-2 mb-2 mt-auto transition duration-300"><Link to={`/cardetail/${car._id}`}>Book Now</Link></button>
+                                        <div><img src={car.image} alt={car.name} className="w-full h-44 object-cover border-black border-1" /></div>
 
-                                </div>
-                            );
-                        })
-                };
+                                        <p className="font-bold text-xl">{car.name}</p>
+                                        <p className="text-gray-600 text-sm mt-2 line-clamp-3 h-12">{car.description}</p>
+                                        <p className="text-orange-600 font-bold mt-3">₹ {car.price}/day</p>
+
+                                        {car.isAvailable === false ? (
+
+                                            <button
+                                                disabled
+                                                className="bg-red-600 text-white rounded-lg px-5 py-2 mb-2 mt-auto cursor-not-allowed"
+                                            >
+                                                Not Available
+                                            </button>
+
+                                        ) : (
+
+
+                                            <button className="border border-black text-white bg-orange-600 hover:bg-orange-700 rounded-lg px-5 py-2 mb-2 mt-auto transition duration-300">
+                                                <Link to={`/cardetail/${car._id}`}>
+                                                    Book Now
+                                                </Link>
+                                            </button>
+
+                                        )}
+
+                                    </div>
+                                );
+                            })
+                }
             </div>
-            
+
         </div>
     )
 };

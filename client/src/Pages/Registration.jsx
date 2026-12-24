@@ -40,28 +40,49 @@ const Registration = () => {
 
         e.preventDefault();
 
-        setSubmitLoading(true);
+        const nameRegex = /^[A-Za-z ]+$/;
+
+        if (!nameRegex.test(formData.firstName.trim())) {
+            alert("Please enter a valid first name");
+            return;
+        }
+
+        if (!nameRegex.test(formData.lastName.trim())) {
+            alert("Please enter a valid last name");
+            return;
+        }
+
+        const phoneRegex = /^[6-9]\d{9}$/;
+
+        if (!phoneRegex.test(formData.phone)) {
+            alert("Enter a valid 10-digit Indian mobile number");
+            return;
+        }
+
+        const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*]).{6,}$/;
+
+        if (!passwordRegex.test(formData.password)) {
+            alert("Password must contain at least 6 characters, one number and one special character");
+            return;
+        }
 
         if (formData.password !== formData.confirmPassword) {
-
-            setSubmitLoading(false);
-
             alert("Passwords do not match");
-
             return;
-
         }
+
+        setSubmitLoading(true);
 
         try {
 
             const res = await api.post("/api/auth/register", {
 
-                firstName: formData.firstName,
-                lastName: formData.lastName,
-                email: formData.email,
+                firstName: formData.firstName.trim(),
+                lastName: formData.lastName.trim(),
+                email: formData.email.trim(),
                 phone: formData.phone,
-                state: formData.state,
-                city: formData.city,
+                state: formData.state.trim(),
+                city: formData.city.trim(),
                 password: formData.password
 
             });
@@ -271,6 +292,8 @@ const Registration = () => {
                                     onChange={handleChange}
                                     className="form-input"
                                     placeholder="Enter your password"
+                                    minLength={6}
+                                    title="At least 6 characters, one number and one special character"
                                     required
                                 />
 

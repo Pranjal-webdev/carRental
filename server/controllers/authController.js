@@ -16,10 +16,48 @@ export const registerUser = async (req, res) => {
             password
         } = req.body;
 
+        if (
+            !firstName?.trim() ||
+            !lastName?.trim() ||
+            !email?.trim() ||
+            !phone ||
+            !state?.trim() ||
+            !city?.trim() ||
+            !password
+        ) {
+            return res.status(400).json({
+                message: "All fields are required"
+            });
+        }
+
+        const phoneRegex = /^[6-9]\d{9}$/;
+
+        if (!phoneRegex.test(phone)) {
+            return res.status(400).json({
+                message: "Enter a valid 10-digit Indian mobile number"
+            });
+        }
+
+        const passwordRegex = /^(?=.*[0-9])(?=.*[!@#$%^&*]).{6,}$/;
+
+        if (!passwordRegex.test(password)) {
+            return res.status(400).json({
+                message: "Password must contain at least 6 characters, one number and one special character"
+            });
+        }
+
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+        if (!emailRegex.test(email.trim())) {
+            return res.status(400).json({
+                message: "Enter a valid email address"
+            });
+        }
+
         const normalizedEmail = email.trim().toLowerCase();
 
-        const existingUser = await User.findOne({ 
-            email: normalizedEmail 
+        const existingUser = await User.findOne({
+            email: normalizedEmail
         });
 
         if (existingUser) {
@@ -34,12 +72,12 @@ export const registerUser = async (req, res) => {
 
         const user = new User({
 
-            firstName,
-            lastName,
+            firstName: firstName.trim(),
+            lastName: lastName.trim(),
             email: normalizedEmail,
             phone,
-            state,
-            city,
+            state: state.trim(),
+            city: city.trim(),
             password: hashedPassword
 
         });
@@ -73,8 +111,8 @@ export const loginUser = async (req, res) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        const user = await User.findOne({ 
-            email: normalizedEmail 
+        const user = await User.findOne({
+            email: normalizedEmail
         });
 
         if (!user) {
